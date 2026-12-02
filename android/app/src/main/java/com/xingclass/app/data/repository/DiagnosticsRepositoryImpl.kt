@@ -6,7 +6,6 @@ import com.xingclass.app.core.AppResult
 import com.xingclass.app.core.DiagnosticsLog
 import com.xingclass.app.core.LogEvents
 import com.xingclass.app.core.Logger
-import com.xingclass.app.data.local.CourseCacheStore
 import com.xingclass.app.domain.model.Course
 import com.xingclass.app.domain.model.ExportDocument
 import com.xingclass.app.domain.repository.DiagnosticsRepository
@@ -26,7 +25,7 @@ import java.time.format.DateTimeFormatter
  * retained. Cookies/credentials never enter either export.
  */
 class DiagnosticsRepositoryImpl(
-    private val cache: CourseCacheStore,
+    private val courses: com.xingclass.app.domain.repository.CourseRepository,
     private val diagnostics: DiagnosticsLog,
     private val logger: Logger,
     private val clock: AppClock,
@@ -54,7 +53,7 @@ class DiagnosticsRepositoryImpl(
     }
 
     override suspend fun exportCourses(): AppResult<ExportDocument> = withContext(Dispatchers.IO) {
-        val snapshot = cache.read()
+        val snapshot = courses.getCachedCourses()
         if (snapshot == null) {
             logger.event(LogEvents.EXPORT_FAILED)
             return@withContext AppResult.Failure(AppError.NoData)

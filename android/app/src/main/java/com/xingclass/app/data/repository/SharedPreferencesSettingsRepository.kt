@@ -24,9 +24,21 @@ class SharedPreferencesSettingsRepository(context: Context) : SettingsRepository
 
     private val cryptoKeyState = MutableStateFlow(readCryptoKey())
 
+    private val notificationsState = MutableStateFlow(
+        preferences.getBoolean(KEY_NOTIFICATIONS, true),
+    )
+
+    private val keepAliveState = MutableStateFlow(
+        preferences.getBoolean(KEY_KEEP_ALIVE, false),
+    )
+
     override val themeMode: StateFlow<ThemeMode> = themeState.asStateFlow()
 
     override val cryptoKey: StateFlow<String> = cryptoKeyState.asStateFlow()
+
+    override val notificationsEnabled: StateFlow<Boolean> = notificationsState.asStateFlow()
+
+    override val keepAliveEnabled: StateFlow<Boolean> = keepAliveState.asStateFlow()
 
     override fun setThemeMode(mode: ThemeMode) {
         preferences.edit().putString(KEY_THEME_MODE, mode.name).apply()
@@ -41,6 +53,16 @@ class SharedPreferencesSettingsRepository(context: Context) : SettingsRepository
         return true
     }
 
+    override fun setNotificationsEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_NOTIFICATIONS, enabled).apply()
+        notificationsState.value = enabled
+    }
+
+    override fun setKeepAliveEnabled(enabled: Boolean) {
+        preferences.edit().putBoolean(KEY_KEEP_ALIVE, enabled).apply()
+        keepAliveState.value = enabled
+    }
+
     private fun readCryptoKey(): String {
         val stored = preferences.getString(KEY_CRYPTO, null)
             ?.let(ChaoxingKey::normalize)
@@ -51,5 +73,7 @@ class SharedPreferencesSettingsRepository(context: Context) : SettingsRepository
         const val FILE_NAME = "xingclass_settings"
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_CRYPTO = "chaoxing_aes_key"
+        const val KEY_NOTIFICATIONS = "course_notifications_enabled"
+        const val KEY_KEEP_ALIVE = "keep_alive_enabled"
     }
 }

@@ -1,6 +1,6 @@
-# 超星接口
+# 数据源接口
 
-> 本文描述 XingClass 实际使用的超星接口、请求参数与响应字段。
+> 本文描述 XingClass 实际使用的学习通与学校教务接口、请求参数与响应字段。
 >
 > 文中用“已验证”表示字段或行为来自真实响应，用“未验证”表示按防御性逻辑处理、尚未捕获真实样本。
 > 提交到测试中的真实结构样本已脱敏：字段名与类型保留，值替换为占位符。
@@ -102,7 +102,7 @@
 
 - 即使会话完全有效，该接口在无参数调用时也会返回 `status: false` + “参数为空”。
 - 因此 **不能** 把 `status != true` 当作“会话失效”并清 Cookie，否则用户每次启动都会被登出。
-- 这是 `AuthRepository` / `RootViewModel` 采用 `VALID / INVALID / UNKNOWN` 三态，
+- 这是 `AuthManager` 采用 `VALID / INVALID / UNKNOWN` 三态，
   并把“参数为空”归为 `UNKNOWN` 的原因。
 
 实现判定：
@@ -123,7 +123,7 @@
 ### `POST https://www.chaoxing.com/entry/cookie/get`
 
 资料记录该接口用于读取指定 Cookie，返回 `{code, data:{...}, status:200}`。
-**MVP 不需要它**：Cookie 由本地 CookieJar 管理，因此没有实现，也不在 UI 暴露。
+**当前版本不需要它**：Cookie 由本地 CookieJar 管理，因此没有实现，也不在 UI 暴露。
 
 ---
 
@@ -239,7 +239,7 @@
 | 跨节数 | `length` | 真实样本中为 2 |
 | 周次 | `weeks` | 字符串；与请求的 `week` 一致，用于验证周次切换，不参与网格定位 |
 | 日期 | `day` / `wholeDay` | `11-06` / `2026-11-06`；不参与网格定位 |
-| 校区 | `extend` | JSON 字符串；MVP 不使用 |
+| 校区 | `extend` | JSON 字符串；当前版本不使用 |
 
 ### 5.4 容错解析策略
 
@@ -259,7 +259,8 @@
 `Course.id` 不是裸 `lessonId`，而是：
 
 ```text
-<lessonId 或 cx>@<day>-<start>-<span>-<titleHash>
+<lessonId>@<day>-<start>-<span>-<titleHash>   # 有 lessonId
+cx-<day>-<start>-<span>-<titleHash>          # 无 lessonId 时的兜底
 ```
 
 原因：真实数据的 `courseId` 会在同一门课的多次上课中重复；即使解析到课程级 ID，
@@ -275,13 +276,14 @@
 - 空 `lessonArray` → 合法的“没有课程”
 
 过期会话的真实响应未捕获，因此上述分支的**具体服务端表现未验证**；
-但错误不会破坏已有缓存，且会清理本地会话并回到登录页。
+但错误不会破坏已有缓存：会话会被清理，存在缓存时进入 `CachedOnly` 并显示一次提示，
+只有无缓存时才需要重新登录。
 
 ---
 
 ## 6. 未实现但已捕获的接口
 
-以下接口在资料中出现，但**不属于第一版范围**，未实现：
+以下接口在资料中出现，但**不属于当前版本范围**，未实现：
 
 - `GET https://kb.chaoxing.com/pc/curriculum/getCurriculumHistory`
 - `GET https://kb.chaoxing.com/pc/school/getOpeningStatus`
@@ -330,3 +332,132 @@ cd android
 3. 如果再次出现“空数组抢占课程列表”之类的结构，优先在 Parser 中收紧条件，而不是在 Mapper 中兜底；
 4. 更新本文档的验证状态；
 5. 不要在源码、文档、Issue 或日志中留下账号、密码、Cookie 或真实课程数据。
+
+---
+
+## 10. 学校教务（cquet）
+
+学校：重庆电子科技职业大学（`cquet.edu.cn`）。资料来自一次已脱敏的会话抓包与页面快照；
+仓库中不包含真实账号、密码、Cookie、Token 或响应体。
+
+### 10.1 登录（账号 + 企业微信验证码）
+
+App **不加载学校登录页，也不提交密码**。登录完全通过 SSO 接口完成；验证码由学校发送到
+用户的企业微信，App 只负责请求和校验。
+
+```text
+1. GET  https://sso.cquet.edu.cn/oauth/authorize
+         ?client_id=jw-legal-web
+         &redirect_uri=https%3A%2F%2Fjw.cquet.edu.cn%2FLogon.do%3Fmethod%3DlogonByCqdzzy
+         &response_type=code
+     → 建立 SSO SESSION，并把 jw-legal-web OAuth 请求绑定到该会话
+
+2. GET  https://sso.cquet.edu.cn/validata/deviceCode/<deviceId>
+     deviceId = 本次登录新生成的 UUID
+     → 返回短 token（imgCode）
+     学校登录页在发码前先取 deviceCode；App 复用同一对 deviceId/imgCode
+
+3. POST https://sso.cquet.edu.cn/oauthv2/sms/getCodeByUser
+     Content-Type: application/x-www-form-urlencoded
+     userCode=<学号/职工号>&code=302
+     → 学校向企业微信发送动态码
+     → {"code":1,"msg":"动态码已发送..."}
+     频率限制时返回：{"code":0,"intervalTime":38,"msg":"请在38秒后再尝试发送"}
+     App 会显示“请在 38 秒后再试”并倒计时，不会继续请求。
+
+4. POST https://sso.cquet.edu.cn/uaa/login_process
+     Content-Type: application/x-www-form-urlencoded
+     loginUserCode=<账号>&code=<企业微信动态码>
+     &deviceId=<第 2 步 UUID>&imgCode=<第 2 步 token>&type=2
+     → {"code":1,...} 表示 SSO 登录成功
+
+5. GET  https://sso.cquet.edu.cn/oauth/authorize?...（同第 1 步）
+     → SSO 已认证，302 到 jw.cquet.edu.cn/Logon.do?...，下发 jw JSESSIONID
+     → GET https://jw.cquet.edu.cn/jsxsd/framework/xsMain_new.jsp?t1=1 验证会话
+```
+
+- 第 3 步的 `code=302` 是学校前端滑块宽度，仅作为客户端提示；服务端不校验滑块轨迹。
+- 登录成功后只保存账号 + 会话 Cookie；**验证码不落盘、不写日志**。
+- 教务源没有可保存的密码，因此 Session 失效后只能 CachedOnly + 提示，不能自动恢复。
+- 当前抓包页面只暴露 `phone,wx,enter` 登录方式；账号若未开放密码登录，App 也无法绕过，
+  必须使用企业微信验证码或学校提供的其他方式。
+- 登录页“登录诊断”显示各阶段（OAuth 会话、deviceCode、发码、login_process、jw 握手、
+  session 检查）的脱敏日志；服务端 `msg` 会移除 4 位以上数字与长 token，不含账号/验证码/Cookie。
+
+### 10.2 课表
+
+`POST https://jw.cquet.edu.cn/jsxsd/framework/main_index_loadkb.jsp`
+
+| 项目 | 说明 |
+|---|---|
+| Content-Type | `application/x-www-form-urlencoded`（OkHttp `FormBody`，UTF-8 编码） |
+| 额外 Header | `X-Requested-With: XMLHttpRequest`，`Referer: .../xsMainV.jsp` |
+| 参数 | `rq=YYYY-MM-DD`：该日期所在教学周 |
+| 响应 | `text/html` 的课表片段 |
+| 认证 | `JSESSIONID`（jw 域） |
+
+响应结构：
+
+```text
+$("#li_showWeek").html("<span ...>第16周</span>/21周")   ← 教学周 / 最大周
+<table id="tab1" class="... kb_table">
+  <tr>
+    <td>1,2节<br/>(01,02小节)<br/>08:30-10:05</td>       ← 节次块 + 块时间
+    <td>
+      <p title='课程学分：4<br/>课程属性：必修<br/>课程名称：高等数学<br/>
+               上课时间：第16周 星期一 [01-02]节<br/>上课地点：启智楼C103'
+         style='...'>高等数学</br>启智楼C103</p>
+    </td>
+    ...
+  </tr>
+  ...
+</table>
+```
+
+- 5 个节次块：`1,2`、`3,4`、`5,6`、`7,8`、`9,10,11`；App 的 7×10 网格把 11 节裁到 10 节。
+- 课程字段来自 `title` 属性的 `<br/>` 分段；没有教师字段，`teacher = null`。
+- 块时间只能落在块上（如 1/2 节共享 `08:30-10:05`），App 用同一时间段填充该块的两个节次。
+- 多个 `<p>` 可能出现在同一 `<td>`（不同课程）；解析器逐个处理并按 day/start/title 排序。
+- HTML 使用 `</br>`（非标准）分隔课程名与地点，解析器同时兼容 `<br/>`、`<br>`、`</br>`。
+
+### 10.3 Session 检查与失效
+
+```text
+GET https://jw.cquet.edu.cn/jsxsd/framework/xsMain_new.jsp?t1=1
+  → body 含 li_showWeek / middletopleftkb  → VALID
+  → 或返回登录跳转 / SSO HTML              → INVALID
+  → 网络异常                                → UNKNOWN（保留缓存）
+```
+
+未登录时课表接口返回 HTTP 200，但 body 是：
+
+```html
+<script>window.location.href='http://sso.cqcet.edu.cn?service=...'</script>
+```
+
+因此必须检查 body，而不能只看 HTTP 状态码；检测到跳转即 `SessionExpired`。
+`AuthManager` 只会对保存了可恢复密码的源尝试一次自动登录；教务源没有密码凭据，
+因此直接进入 CachedOnly（保留缓存、不跳登录页）。
+
+### 10.4 为什么不用“学期理论课表”
+
+`xsMainV.jsp` / `xskb_list.do` 是**学期理论课表**，包含教师字段，但它不是按周的实际课表，
+可能与调课、停课、实际周次不一致。因此 App **不把它作为实际课表数据源**，也不从中补教师；
+实际周课表仍以 `main_index_loadkb.jsp?rq=日期` 为准。理论课表的抓包/静态文件只用于对照，
+不进入产品数据流。
+
+### 10.5 周次模型
+
+- 以 `rq=今天` 请求一次，读取“第 N 周 / M 周”；
+- 切到第 K 周时请求 `rq = 今天 + (K - N) * 7 天`；
+- `realCurrentWeek = N`，`maxWeek = M`；空周也能从页面读取周次，不会误判为失败；
+- 首次请求失败时不请求第二个日期，直接返回错误并保留缓存。
+
+### 10.6 限制
+
+- 页面是服务端渲染 HTML，没有学校官方 API 文档；结构变化需要更新 `CquetScheduleParser`。
+- 登录依赖企业微信验证码；验证码过期或账号未绑定企业微信时无法登录，也不能自动恢复。
+- 每次“获取验证码”都会生成新的 `deviceId` / `imgCode` 对；`login_process` 复用最近一次发码时的
+  配对，进程重启导致配对丢失时才重新生成；`imgCode` 来自公开的 `deviceCode` 接口。
+- 学校页面无教师字段；块时间不能拆成真实单节时间。
+- 抓包中的真实账号、Cookie、Token、课程数据不进入仓库；测试使用脱敏后的结构样本。

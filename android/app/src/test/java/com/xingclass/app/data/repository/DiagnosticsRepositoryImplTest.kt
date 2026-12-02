@@ -6,7 +6,7 @@ import com.xingclass.app.core.DiagnosticsLog
 import com.xingclass.app.core.NoopLogger
 import com.xingclass.app.domain.model.Course
 import com.xingclass.app.domain.model.CourseCacheSnapshot
-import com.xingclass.app.testutil.FakeCourseCache
+import com.xingclass.app.testutil.FakeCourseRepository
 import com.xingclass.app.testutil.FixedAppClock
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -30,13 +30,13 @@ class DiagnosticsRepositoryImplTest {
 
     private val clock = FixedAppClock(LocalDateTime.of(2026, 11, 6, 10, 30))
 
-    private fun createRepository(cache: FakeCourseCache): Pair<DiagnosticsRepositoryImpl, DiagnosticsLog> {
+    private fun createRepository(courses: FakeCourseRepository): Pair<DiagnosticsRepositoryImpl, DiagnosticsLog> {
         val log = DiagnosticsLog(
             file = File(temporaryFolder.root, "diagnostics.log"),
             now = clock::nowMillis,
         )
         val repository = DiagnosticsRepositoryImpl(
-            cache = cache,
+            courses = courses,
             diagnostics = log,
             logger = NoopLogger(),
             clock = clock,
@@ -66,7 +66,7 @@ class DiagnosticsRepositoryImplTest {
 
     @Test
     fun `exports the diagnostics log with metadata`() = runTest {
-        val (repository, log) = createRepository(FakeCourseCache())
+        val (repository, log) = createRepository(FakeCourseRepository())
         log.info("COURSE_FETCH_SUCCESS")
 
         val result = repository.exportLogs()
@@ -82,7 +82,7 @@ class DiagnosticsRepositoryImplTest {
 
     @Test
     fun `exports cached courses as json without credentials`() = runTest {
-        val (repository, _) = createRepository(FakeCourseCache(snapshot()))
+        val (repository, _) = createRepository(FakeCourseRepository(snapshot()))
 
         val result = repository.exportCourses()
 
@@ -103,7 +103,7 @@ class DiagnosticsRepositoryImplTest {
 
     @Test
     fun `course export fails cleanly when nothing is cached`() = runTest {
-        val (repository, _) = createRepository(FakeCourseCache())
+        val (repository, _) = createRepository(FakeCourseRepository())
 
         val result = repository.exportCourses()
 

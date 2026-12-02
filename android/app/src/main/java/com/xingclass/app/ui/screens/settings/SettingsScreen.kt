@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.xingclass.app.R
 import com.xingclass.app.domain.model.ThemeMode
 import com.xingclass.app.ui.components.neumorphic.NeumorphicMessageBar
@@ -35,18 +39,37 @@ fun SettingsScreen(
     onSaveCryptoKey: () -> Unit,
     onResetCryptoKey: () -> Unit,
     onClearCache: () -> Unit,
+    onRelogin: () -> Unit,
     onLogout: () -> Unit,
     onDismissMessage: () -> Unit,
     onExportLogs: () -> Unit,
     onExportCourses: () -> Unit,
     onExportConsumed: () -> Unit,
+    onToggleNotifications: (Boolean) -> Unit,
+    onToggleKeepAlive: (Boolean) -> Unit,
+    onRequestOverlayPermission: () -> Unit,
+    onRequestBatteryOptimization: () -> Unit,
+    onOpenAutostart: () -> Unit,
+    onOpenNotificationSettings: () -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var confirmLogout by remember { mutableStateOf(false) }
     var visibleMessage by remember { mutableStateOf(state.message) }
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     BackHandler(onBack = onBack)
+
+    // Permissions (overlay / battery / notifications) can change while this screen is in the
+    // background; refresh them and the account label when the user comes back.
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) onRefresh()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(state.message) {
         val message = state.message
@@ -92,9 +115,16 @@ fun SettingsScreen(
                 onSaveCryptoKey = onSaveCryptoKey,
                 onResetCryptoKey = onResetCryptoKey,
                 onClearCache = onClearCache,
+                onRelogin = onRelogin,
                 onLogout = { confirmLogout = true },
                 onExportLogs = onExportLogs,
                 onExportCourses = onExportCourses,
+                onToggleNotifications = onToggleNotifications,
+                onToggleKeepAlive = onToggleKeepAlive,
+                onRequestOverlayPermission = onRequestOverlayPermission,
+                onRequestBatteryOptimization = onRequestBatteryOptimization,
+                onOpenAutostart = onOpenAutostart,
+                onOpenNotificationSettings = onOpenNotificationSettings,
             )
         }
 

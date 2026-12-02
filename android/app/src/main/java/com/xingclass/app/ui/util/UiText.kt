@@ -38,5 +38,12 @@ fun AppError.toUiText(): UiText = when (this) {
     AppError.CourseFetch -> UiText.res(R.string.error_course_fetch)
     AppError.Server -> UiText.res(R.string.error_server)
     AppError.NoData -> UiText.res(R.string.settings_export_no_data)
+    AppError.CredentialStoreError -> UiText.res(R.string.error_credential_store)
+    AppError.AuthRecoveryFailed -> UiText.res(R.string.error_session_expired)
+    AppError.InvalidLoginCode -> UiText.res(R.string.error_invalid_login_code)
+    is AppError.RateLimited -> UiText.res(R.string.error_code_rate_limited, retryAfterSeconds)
+    AppError.LoginHandshakeFailed -> UiText.res(R.string.error_login_handshake)
+    AppError.NotificationError -> UiText.res(R.string.error_notification)
+    AppError.KeepAliveError -> UiText.res(R.string.error_keepalive)
     AppError.Unknown -> UiText.res(R.string.error_unknown)
 }

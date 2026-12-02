@@ -3,45 +3,36 @@ package com.xingclass.app.domain.repository
 import com.xingclass.app.core.AppResult
 import com.xingclass.app.domain.model.CourseCacheSnapshot
 import com.xingclass.app.domain.model.ThemeMode
-import com.xingclass.app.domain.model.SessionStatus
 import kotlinx.coroutines.flow.StateFlow
 
-/** The single authentication entry point for the UI layer. */
-interface AuthRepository {
-    /** Performs a Chaoxing login and persists the resulting cookies / account locally. */
-    suspend fun login(account: String, password: String): AppResult<Unit>
-
-    /** Verifies the persisted session. Must never log or expose credentials. */
-    suspend fun checkSession(): SessionStatus
-
-    /** Account previously used on this device (encrypted at rest), for pre-filling the form. */
-    fun savedAccount(): String?
-
-    /**
-     * True when a local session cookie exists, regardless of server validation.
-     * Reads the encrypted cookie store, so it must be called from a coroutine.
-     */
-    suspend fun hasLocalSession(): Boolean
-
-    /** User-initiated logout: clear cookies and the saved account. */
-    suspend fun logout()
-
-    /** Session rejected by the server: clear invalid cookies but keep the account hint. */
-    suspend fun invalidateSession()
-}
-
-/** The only data entry point for the schedule UI. */
+/**
+ * The only data entry point for the schedule UI and for the notification engine.
+ *
+ * Every method operates on the active data source; nothing here knows which school/source is
+ * selected. Failures never delete a cached schedule.
+ */
 interface CourseRepository {
+    /** Last successfully fetched snapshot of the active source (any week). */
     suspend fun getCachedCourses(): CourseCacheSnapshot?
 
     /**
-     * Remote-first refresh; keeps the cache unchanged on failure.
+     * Remote-first refresh; keeps the cache unchanged on failure. If the source reports an expired
+     * session, the core may perform one bounded recovery and retry once.
      *
-     * @param targetWeek 1-based teaching week, or null to ask for the server's current week.
+     * @param targetWeek 1-based teaching week, or null to ask for the source's current week.
      */
     suspend fun refreshCourses(targetWeek: Int?): AppResult<CourseCacheSnapshot>
 
+    /** User-initiated cache clear (logout / settings). Also cancels the course notification. */
     suspend fun clearCourses()
+
+    suspend fun hasCachedCourses(): Boolean
+
+    /**
+     * The last successfully fetched *current-week* schedule. Used by the notification engine so a
+     * user browsing another week does not change today's notification.
+     */
+    suspend fun getCurrentWeekCourses(): CourseCacheSnapshot?
 }
 
 interface SettingsRepository {
@@ -62,4 +53,14 @@ interface SettingsRepository {
      * [com.xingclass.app.domain.model.ChaoxingKey.LENGTH] characters; nothing is written then.
      */
     fun setCryptoKey(key: String): Boolean
+
+    /** Course notifications are on by default; the system permission is requested separately. */
+    val notificationsEnabled: StateFlow<Boolean>
+
+    fun setNotificationsEnabled(enabled: Boolean)
+
+    /** Overlay-based background keep-alive; requires a separate system permission. */
+    val keepAliveEnabled: StateFlow<Boolean>
+
+    fun setKeepAliveEnabled(enabled: Boolean)
 }

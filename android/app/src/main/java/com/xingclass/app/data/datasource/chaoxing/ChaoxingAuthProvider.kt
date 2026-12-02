@@ -1,4 +1,4 @@
-package com.xingclass.app.data.repository
+package com.xingclass.app.data.datasource.chaoxing
 
 import com.xingclass.app.core.AppResult
 import com.xingclass.app.core.LogEvents
@@ -6,33 +6,27 @@ import com.xingclass.app.core.Logger
 import com.xingclass.app.data.remote.AuthStatus
 import com.xingclass.app.data.remote.ChaoxingApi
 import com.xingclass.app.data.remote.ChaoxingCookieJar
+import com.xingclass.app.domain.auth.CredentialRepository
+import com.xingclass.app.domain.datasource.AuthProvider
 import com.xingclass.app.domain.model.SessionStatus
-import com.xingclass.app.domain.repository.AuthRepository
-import com.xingclass.app.security.CredentialStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Login + session lifecycle.
+ * Chaoxing session lifecycle.
  *
- * The password is never stored: after a successful login only the encrypted account hint and
- * the session cookies remain on the device.
+ * A rejected session clears only the session cookies; credentials and the course cache are kept
+ * so [com.xingclass.app.domain.auth.AuthManager] can try one automatic re-login.
  */
-class AuthRepositoryImpl(
+class ChaoxingAuthProvider(
     private val api: ChaoxingApi,
     private val cookieJar: ChaoxingCookieJar,
-    private val credentialStore: CredentialStore,
+    private val credentials: CredentialRepository,
     private val logger: Logger,
-) : AuthRepository {
+) : AuthProvider {
 
-    override suspend fun login(account: String, password: String): AppResult<Unit> {
-        val normalizedAccount = account.trim()
-        val result = api.login(normalizedAccount, password)
-        if (result is AppResult.Success) {
-            withContext(Dispatchers.IO) { credentialStore.saveAccount(normalizedAccount) }
-        }
-        return result
-    }
+    override suspend fun loginWithPassword(username: String, password: String): AppResult<Unit> =
+        api.login(username, password)
 
     override suspend fun checkSession(): SessionStatus {
         if (!hasLocalSession()) return SessionStatus.ABSENT
@@ -66,22 +60,20 @@ class AuthRepositoryImpl(
         }
     }
 
-    override fun savedAccount(): String? = credentialStore.getAccount()
-
     override suspend fun hasLocalSession(): Boolean = withContext(Dispatchers.IO) {
         cookieJar.hasCookies()
     }
 
     override suspend fun logout() {
-        withContext(Dispatchers.IO) {
-            cookieJar.clear()
-            credentialStore.clearAccount()
-        }
-        logger.event(LogEvents.SESSION_CLEARED)
-    }
-
-    override suspend fun invalidateSession() {
         withContext(Dispatchers.IO) { cookieJar.clear() }
         logger.event(LogEvents.SESSION_CLEARED)
     }
+
+    override suspend fun clearSession() {
+        withContext(Dispatchers.IO) { cookieJar.clear() }
+        logger.event(LogEvents.SESSION_CLEARED)
+    }
+
+    override fun savedUsername(): String? =
+        credentials.read(ChaoxingDataSource.ID)?.username
 }

@@ -18,9 +18,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Unified neumorphic shadow system. No component is allowed to hand-roll shadow numbers; they
- * all pick one of the three elevations below. Shadow colours and radii come from DesignTokens;
- * callers never hand-roll numbers.
+ * Unified neumorphic shadow system. All components pick one of the three elevations below;
+ * shadow colours and radii come from DesignTokens, so callers never hand-roll numbers.
  *
  * @param offset distance of the light/dark blurred edge
  * @param blur shadow blur radius
@@ -40,7 +39,7 @@ enum class NeumorphicElevation(val shadow: NeumorphicShadow) {
 }
 
 enum class NeumorphicStyle {
-    /** No shadow at all; used inside already-shadowed content. */
+    /** No shadow; for content inside an already-shadowed surface. */
     FLAT,
 
     /** Extruded: light halo top-left, dark halo bottom-right. */

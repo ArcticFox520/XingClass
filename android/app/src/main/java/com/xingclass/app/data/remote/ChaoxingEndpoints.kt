@@ -4,8 +4,8 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
 /**
- * Chaoxing hosts used by the MVP. They are injectable so unit tests can point them at a
- * MockWebServer instead of the real service.
+ * Chaoxing hosts. They are injectable so unit tests can point them at a MockWebServer instead of
+ * the real service.
  */
 data class ChaoxingEndpoints(
     val passportBase: HttpUrl = "https://passport2.chaoxing.com/".toHttpUrl(),

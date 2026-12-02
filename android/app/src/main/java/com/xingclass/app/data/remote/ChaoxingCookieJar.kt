@@ -64,6 +64,45 @@ class ChaoxingCookieJar(
         }
     }
 
+    /**
+     * Imports a `Cookie` request header as first-party session cookies for [url]'s host, path `/`.
+     * The server still validates them on the next request; values are never logged.
+     */
+    fun importCookieHeader(url: HttpUrl, header: String) {
+        if (header.isBlank()) return
+        synchronized(lock) {
+            ensureLoadedLocked()
+            header.split(';').forEach { pair ->
+                val separator = pair.indexOf('=')
+                if (separator <= 0) return@forEach
+                val name = pair.substring(0, separator).trim()
+                val value = pair.substring(separator + 1).trim()
+                if (name.isEmpty() || value.isEmpty()) return@forEach
+                val imported = Cookie.Builder()
+                    .name(name)
+                    .value(value)
+                    .hostOnlyDomain(url.host)
+                    .path("/")
+                    .build()
+                cookies.removeAll {
+                    it.name == imported.name &&
+                        it.domain == imported.domain &&
+                        it.path == imported.path
+                }
+                cookies.add(imported)
+            }
+            pruneExpiredLocked()
+            persistLocked()
+        }
+    }
+
+    /** A defensive copy of the in-memory cookies; never logged or exported. */
+    fun snapshot(): List<Cookie> = synchronized(lock) {
+        ensureLoadedLocked()
+        pruneExpiredLocked()
+        cookies.toList()
+    }
+
     private fun ensureLoadedLocked() {
         if (loaded) return
         cookies.addAll(store.load())

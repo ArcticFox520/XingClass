@@ -26,5 +26,26 @@ sealed interface AppError {
     /** The requested local data (e.g. courses for export) does not exist yet. */
     data object NoData : AppError
 
+    /** The Keystore-backed credential store could not be read/written. */
+    data object CredentialStoreError : AppError
+
+    /** Session expired and the single automatic re-login attempt failed. */
+    data object AuthRecoveryFailed : AppError
+
+    /** The short-lived school verification code was wrong or expired. */
+    data object InvalidLoginCode : AppError
+
+    /** The school asked the client to wait before requesting another code. */
+    data class RateLimited(val retryAfterSeconds: Int) : AppError
+
+    /** SSO authenticated, but the jw OAuth/session handshake failed. */
+    data object LoginHandshakeFailed : AppError
+
+    /** Building/posting/cancelling the course notification failed. */
+    data object NotificationError : AppError
+
+    /** Overlay / foreground service / battery-optimization integration failed. */
+    data object KeepAliveError : AppError
+
     data object Unknown : AppError
 }

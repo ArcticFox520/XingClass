@@ -15,7 +15,7 @@ interface CookieStore {
 }
 
 /**
- * Stores the Chaoxing session cookies inside [SecureStorage].
+ * Stores one data source's session cookies inside [SecureStorage].
  *
  * Cookies are bearer credentials: they are never logged, never written to the course cache and
  * never leave the device. Persisting them is what makes "reopen the app without logging in"
@@ -23,35 +23,42 @@ interface CookieStore {
  */
 class EncryptedCookieStore(
     private val storage: SecureStorage,
+    /**
+     * Namespaced storage key. Each data source must pass its own key so sessions never leak
+     * between sources. The default keeps the legacy Chaoxing key for migration/tests.
+     */
+    private val storageKey: String = LEGACY_CHAOXING_KEY,
     private val json: Json = Json { ignoreUnknownKeys = true; encodeDefaults = true },
 ) : CookieStore {
 
     override fun load(): List<Cookie> {
-        val raw = storage.getString(KEY_COOKIES) ?: return emptyList()
+        val raw = storage.getString(storageKey) ?: return emptyList()
         return try {
             json.decodeFromString<List<StoredCookie>>(raw).mapNotNull { it.toCookie() }
         } catch (t: Throwable) {
             // Unreadable payload is useless; drop it instead of keeping garbage around.
-            storage.remove(KEY_COOKIES)
+            storage.remove(storageKey)
             emptyList()
         }
     }
 
     override fun save(cookies: List<Cookie>) {
         if (cookies.isEmpty()) {
-            storage.remove(KEY_COOKIES)
+            storage.remove(storageKey)
             return
         }
         val payload = json.encodeToString(cookies.map { StoredCookie.from(it) })
-        storage.putString(KEY_COOKIES, payload)
+        storage.putString(storageKey, payload)
     }
 
     override fun clear() {
-        storage.remove(KEY_COOKIES)
+        storage.remove(storageKey)
     }
 
-    private companion object {
-        const val KEY_COOKIES = "chaoxing.cookies.v1"
+    companion object {
+        const val LEGACY_CHAOXING_KEY = "chaoxing.cookies.v1"
+        const val CHAOXING_KEY = "session.chaoxing.cookies.v1"
+        const val CQUET_KEY = "session.cquet.cookies.v1"
     }
 }
 

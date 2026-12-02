@@ -27,9 +27,9 @@ class ChaoxingKeyTest {
 
     @Test
     fun `requires exactly sixteen characters`() {
-        assertFalse(ChaoxingKey.isValid("0123456789abcde")) // 15
-        assertTrue(ChaoxingKey.isValid("0123456789abcdef")) // 16
-        assertFalse(ChaoxingKey.isValid("0123456789abcdefg")) // 17
+        assertFalse(ChaoxingKey.isValid("0123456789abcde"))
+        assertTrue(ChaoxingKey.isValid("0123456789abcdef"))
+        assertFalse(ChaoxingKey.isValid("0123456789abcdefg"))
         assertFalse(ChaoxingKey.isValid("  0123456789abcde  "))
         assertTrue(ChaoxingKey.isValid("  0123456789abcdef  "))
     }

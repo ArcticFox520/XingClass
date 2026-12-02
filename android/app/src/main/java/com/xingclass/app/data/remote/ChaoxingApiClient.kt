@@ -262,7 +262,6 @@ class ChaoxingApiClient(
         const val HTTP_UNAUTHORIZED = 401
         const val HTTP_FORBIDDEN = 403
 
-        /** Value submitted in the login form's `refer` field. */
         const val REFER = "https://www.chaoxing.com/"
 
         val FORM_MEDIA_TYPE = "application/x-www-form-urlencoded; charset=UTF-8".toMediaType()

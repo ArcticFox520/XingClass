@@ -9,6 +9,8 @@ import com.xingclass.app.R
 import com.xingclass.app.core.AppClock
 import com.xingclass.app.core.AppError
 import com.xingclass.app.core.AppResult
+import com.xingclass.app.domain.auth.AuthManager
+import com.xingclass.app.domain.model.AuthState
 import com.xingclass.app.domain.model.CourseCacheSnapshot
 import com.xingclass.app.domain.repository.CourseRepository
 import com.xingclass.app.ui.schedule.ScheduleUiState
@@ -24,6 +26,7 @@ import kotlinx.coroutines.launch
 
 class ScheduleViewModel(
     private val courseRepository: CourseRepository,
+    private val authManager: AuthManager,
     private val clock: AppClock,
 ) : ViewModel() {
 
@@ -38,6 +41,13 @@ class ScheduleViewModel(
     private var refreshJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            authManager.state.collect { authState ->
+                _state.update {
+                    it.copy(cachedOnly = authState == AuthState.CACHED_ONLY)
+                }
+            }
+        }
         viewModelScope.launch {
             val cached = try {
                 courseRepository.getCachedCourses()
@@ -66,12 +76,10 @@ class ScheduleViewModel(
         }
     }
 
-    /** Refreshes the week currently on screen. */
     fun refresh(manual: Boolean = false) {
         launchRefresh(targetWeek = _state.value.week, manual = manual, switching = false)
     }
 
-    /** Switches to another teaching week and fetches it. */
     fun selectWeek(week: Int) {
         val current = _state.value
         if (current.refreshing || current.switchingWeek) return
@@ -86,6 +94,12 @@ class ScheduleViewModel(
         val current = _state.value
         if (current.refreshing || current.switchingWeek || current.isCurrentWeek) return
         launchRefresh(targetWeek = null, manual = false, switching = true)
+    }
+
+    /** Notification click: close any drawer and make sure the current week is on screen. */
+    fun focusToday() {
+        _state.update { it.copy(selectedDay = null) }
+        goToCurrentWeek()
     }
 
     fun toggleDay(day: Int) {
@@ -132,6 +146,7 @@ class ScheduleViewModel(
                         refreshing = false,
                         switchingWeek = false,
                         offline = false,
+                        cachedOnly = false,
                         error = null,
                         message = if (manual) UiText.res(R.string.schedule_refresh_success) else null,
                     )
@@ -140,12 +155,16 @@ class ScheduleViewModel(
 
             is AppResult.Failure -> {
                 if (result.error == AppError.SessionExpired) {
-                    _state.update {
-                        it.copy(
+                    // Never navigate to Login: the cache stays and the one-shot alert is emitted
+                    // by AuthManager. The user can keep browsing and re-login from Settings.
+                    _state.update { current ->
+                        current.copy(
                             refreshing = false,
                             switchingWeek = false,
                             loading = false,
-                            sessionExpired = true,
+                            cachedOnly = true,
+                            fromCache = current.courses.isNotEmpty(),
+                            error = null,
                         )
                     }
                     return
@@ -199,6 +218,7 @@ class ScheduleViewModel(
                 lessonTimes = snapshot.lessonTimes,
                 loading = false,
                 fromCache = fromCache,
+                error = null,
             )
         }
     }
@@ -208,9 +228,10 @@ class ScheduleViewModel(
 
         fun factory(
             courseRepository: CourseRepository,
+            authManager: AuthManager,
             clock: AppClock,
         ): ViewModelProvider.Factory = viewModelFactory {
-            initializer { ScheduleViewModel(courseRepository, clock) }
+            initializer { ScheduleViewModel(courseRepository, authManager, clock) }
         }
     }
 }

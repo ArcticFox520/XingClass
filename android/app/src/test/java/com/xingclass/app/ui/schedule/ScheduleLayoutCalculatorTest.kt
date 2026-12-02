@@ -30,7 +30,7 @@ class ScheduleLayoutCalculatorTest {
         ).single()
 
         assertEquals(2, placement.dayIndex)
-        assertEquals(2, placement.rowIndex) // start 3 -> third row (0 based 2)
+        assertEquals(2, placement.rowIndex)
         assertEquals(2, placement.rowSpan)
         assertEquals(0, placement.columnIndex)
         assertEquals(1, placement.columnCount)

@@ -3,7 +3,7 @@
     <string name="brand_letter" translatable="false">X</string>
 
     <!-- Login -->
-    <string name="login_subtitle">超星课表 · 一屏全览</string>
+    <string name="login_subtitle">课程表 · 一屏全览</string>
     <string name="login_account_label">手机号 / 账号</string>
     <string name="login_account_placeholder">请输入超星账号</string>
     <string name="login_password_label">密码</string>
@@ -12,23 +12,48 @@
     <string name="login_button_loading">正在登录…</string>
     <string name="login_show_password">显示</string>
     <string name="login_hide_password">隐藏</string>
-    <string name="login_session_expired">登录状态已失效，请重新登录</string>
     <string name="login_error_account_required">请输入账号</string>
     <string name="login_error_password_required">请输入密码</string>
     <string name="login_key_entry">登录密钥</string>
+    <string name="login_account_sms_label">学号 / 职工号</string>
+    <string name="login_account_sms_placeholder">请输入学校账号</string>
+    <string name="login_code_label">验证码</string>
+    <string name="login_code_placeholder">请输入企业微信收到的验证码</string>
+    <string name="login_send_code">获取验证码</string>
+    <string name="login_code_sending">发送中…</string>
+    <string name="login_code_resend">重新发送(%1$d)</string>
+    <string name="login_code_sent">验证码已发送，请查看学校企业微信</string>
+    <string name="login_code_hint">验证码将发送到学校企业微信</string>
+    <string name="login_error_code_required">请输入验证码</string>
+    <string name="login_diagnostics">登录诊断</string>
+    <string name="login_diagnostics_title">登录诊断日志</string>
+    <string name="login_diagnostics_hint">日志已脱敏，不含账号、验证码、Cookie 或 Token</string>
+    <string name="login_diagnostics_empty">暂无登录诊断日志</string>
+    <string name="login_diagnostics_copy">复制</string>
+    <string name="login_diagnostics_copied">已复制诊断日志</string>
+    <string name="login_diagnostics_close">关闭</string>
+    <string name="login_data_source_label">数据源</string>
+    <string name="login_data_source_choose">选择数据源</string>
 
     <!-- Errors -->
     <string name="error_network">网络不可用，请检查网络连接</string>
     <string name="error_invalid_credentials">账号或密码错误</string>
     <string name="error_login_failed">登录失败，请稍后重试</string>
     <string name="error_session_expired">登录已失效，请重新登录</string>
+    <string name="error_invalid_login_code">验证码错误或已过期，请重新获取</string>
+    <string name="error_code_rate_limited">请在 %1$d 秒后再试</string>
+    <string name="error_login_handshake">学校认证成功，但教务会话建立失败，请查看登录诊断</string>
     <string name="error_course_fetch">课程获取失败，请稍后重试</string>
     <string name="error_server">服务暂时不可用，请稍后重试</string>
     <string name="error_unknown">出了点问题，请稍后重试</string>
+    <string name="error_credential_store">凭据保存失败，请重试</string>
+    <string name="error_notification">课程通知暂不可用</string>
+    <string name="error_keepalive">后台保活暂不可用</string>
 
     <!-- Schedule -->
     <string name="schedule_status_loading">加载中</string>
     <string name="schedule_status_cached">缓存</string>
+    <string name="schedule_status_cached_only">需重新登录</string>
     <string name="schedule_status_refreshing">同步中</string>
     <string name="schedule_status_synced">已同步</string>
     <string name="schedule_status_empty">暂无课程</string>
@@ -51,6 +76,7 @@
     <string name="schedule_next_week">下一周</string>
     <string name="schedule_switch_week_failed">切换周次失败，请稍后重试</string>
     <string name="schedule_switch_week_offline">网络不可用，无法切换周次</string>
+    <string name="schedule_login_expired">登录已过期，当前显示的是缓存课表，请重新登录</string>
 
     <!-- Day drawer -->
     <string name="day_drawer_close">关闭</string>
@@ -67,6 +93,8 @@
     <string name="settings_theme_light">白天</string>
     <string name="settings_theme_dark">黑夜</string>
     <string name="settings_section_account">账号</string>
+    <string name="settings_source_label">数据源：%1$s</string>
+    <string name="settings_relogin">重新登录</string>
     <string name="settings_account_anonymous">未登录</string>
     <string name="settings_logout">退出登录</string>
     <string name="settings_logout_title">退出登录</string>
@@ -95,7 +123,31 @@
     <string name="settings_version">版本 %1$s</string>
     <string name="settings_arch_note">Android 8.0+ · arm64-v8a</string>
     <string name="settings_author_link">作者主页</string>
+    <string name="settings_feedback_link">交流反馈</string>
     <string name="settings_link_failed">无法打开链接</string>
+    <string name="settings_section_notifications">通知与后台</string>
+    <string name="settings_notifications_toggle">课程通知</string>
+    <string name="settings_notifications_hint">今天有课时，通知栏持续显示当前或下一节课</string>
+    <string name="settings_notifications_permission_missing">系统通知权限未开启，课程通知无法显示</string>
+    <string name="settings_open_notification_settings">打开系统通知设置</string>
+    <string name="settings_keepalive_toggle">后台保活（悬浮窗）</string>
+    <string name="settings_keepalive_hint">使用极小的透明悬浮窗，降低被系统回收的概率</string>
+    <string name="settings_overlay_granted">悬浮窗权限已授权</string>
+    <string name="settings_overlay_missing">未授权悬浮窗，保活能力会降级</string>
+    <string name="settings_grant_overlay">授权悬浮窗</string>
+    <string name="settings_battery_granted">已忽略电池优化</string>
+    <string name="settings_battery_missing">未忽略电池优化</string>
+    <string name="settings_request_battery">去设置</string>
+    <string name="settings_autostart">自启动设置</string>
+    <string name="settings_keepalive_limitation">Android/OEM 仍可能限制后台运行，无法保证永久保活。</string>
+    <string name="settings_toggle_on">开启</string>
+    <string name="settings_toggle_off">关闭</string>
+
+    <!-- Course notification -->
+    <string name="notification_channel_name">课程提醒</string>
+    <string name="notification_channel_description">显示当天的当前或下一节课</string>
+    <string name="notification_upcoming_title">下一节课 · %1$s</string>
+    <string name="notification_current_title">正在上课 · %1$s</string>
 
     <!-- Weekdays -->
     <string name="weekday_short_1">一</string>

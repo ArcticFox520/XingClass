@@ -12,7 +12,6 @@ object ChaoxingKey {
     /** Default key published by the Chaoxing login page. */
     const val DEFAULT = "u2oh6Vu^HWe4_AES"
 
-    /** The user-editable key must be exactly this many characters. */
     const val LENGTH = 16
 
     /** AES-128 needs 16 key bytes; a [LENGTH]-character key always satisfies this. */

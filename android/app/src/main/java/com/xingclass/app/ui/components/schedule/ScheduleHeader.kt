@@ -130,6 +130,7 @@ private fun ScheduleStatusBadge(status: ScheduleStatus) {
     val labelRes = when (status) {
         ScheduleStatus.LOADING -> R.string.schedule_status_loading
         ScheduleStatus.CACHED -> R.string.schedule_status_cached
+        ScheduleStatus.CACHED_ONLY -> R.string.schedule_status_cached_only
         ScheduleStatus.REFRESHING -> R.string.schedule_status_refreshing
         ScheduleStatus.SUCCESS -> R.string.schedule_status_synced
         ScheduleStatus.EMPTY -> R.string.schedule_status_empty
@@ -137,7 +138,7 @@ private fun ScheduleStatusBadge(status: ScheduleStatus) {
         ScheduleStatus.OFFLINE -> R.string.schedule_status_offline
     }
     val contentColor = when (status) {
-        ScheduleStatus.ERROR, ScheduleStatus.OFFLINE -> colors.danger
+        ScheduleStatus.ERROR, ScheduleStatus.OFFLINE, ScheduleStatus.CACHED_ONLY -> colors.danger
         else -> colors.textSecondary
     }
     NeumorphicBadge(

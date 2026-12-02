@@ -2,7 +2,6 @@ package com.xingclass.app.domain.model
 
 import java.time.LocalDateTime
 
-/** Three-state appearance setting. */
 enum class ThemeMode {
     AUTO,
     LIGHT,

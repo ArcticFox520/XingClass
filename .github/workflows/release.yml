@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version tag, e.g. v1.2.0 (must equal v + versionName)'
+        description: 'Release version tag, e.g. v1.3.0 (must equal v + versionName)'
         required: true
         type: string
 

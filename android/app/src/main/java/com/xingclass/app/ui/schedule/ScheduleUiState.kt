@@ -9,6 +9,7 @@ import java.time.LocalDate
 enum class ScheduleStatus {
     LOADING,
     CACHED,
+    CACHED_ONLY,
     REFRESHING,
     SUCCESS,
     EMPTY,
@@ -22,6 +23,8 @@ data class ScheduleUiState(
     val refreshing: Boolean = false,
     val switchingWeek: Boolean = false,
     val fromCache: Boolean = false,
+    /** Session expired and could not be recovered: stale data is shown on purpose. */
+    val cachedOnly: Boolean = false,
     val offline: Boolean = false,
     val error: AppError? = null,
     val lastSyncedAtMillis: Long? = null,
@@ -29,7 +32,6 @@ data class ScheduleUiState(
     val todayIndex: Int = 0,
     val todayDate: LocalDate = LocalDate.now(),
     val message: UiText? = null,
-    val sessionExpired: Boolean = false,
     /** Week currently displayed (1-based). Null until the first successful load. */
     val week: Int? = null,
     /** The server's real current week; independent from [week] when browsing another week. */
@@ -43,6 +45,7 @@ data class ScheduleUiState(
             refreshing -> ScheduleStatus.REFRESHING
             error != null -> ScheduleStatus.ERROR
             offline -> ScheduleStatus.OFFLINE
+            cachedOnly -> ScheduleStatus.CACHED_ONLY
             courses.isEmpty() -> ScheduleStatus.EMPTY
             fromCache -> ScheduleStatus.CACHED
             else -> ScheduleStatus.SUCCESS

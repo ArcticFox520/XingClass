@@ -103,6 +103,34 @@ class ChaoxingCookieJarTest {
         assertEquals(1, store.loadCalls)
     }
 
+
+    @Test
+    fun `imports a webview cookie header for that host only`() {
+        val store = FakeCookieStore()
+        val jar = ChaoxingCookieJar(store, now = { 1_000_000L })
+        val jw = "https://jw.cquet.edu.cn/".toHttpUrl()
+
+        jar.importCookieHeader(jw, "JSESSIONID=abc; SERVERID=jsxsd21")
+
+        assertTrue(jar.hasCookies())
+        val requestCookies = jar.loadForRequest(
+            "https://jw.cquet.edu.cn/jsxsd/framework/xsMain_new.jsp".toHttpUrl(),
+        )
+        assertEquals(2, requestCookies.size)
+        assertEquals("abc", requestCookies.single { it.name == "JSESSIONID" }.value)
+        assertEquals(0, jar.loadForRequest("https://evil.example.com/".toHttpUrl()).size)
+        assertEquals(2, store.cookies.size)
+    }
+
+    @Test
+    fun `blank webview cookie header is ignored`() {
+        val jar = ChaoxingCookieJar(FakeCookieStore(), now = { 1_000_000L })
+
+        jar.importCookieHeader("https://jw.cquet.edu.cn/".toHttpUrl(), "  ")
+
+        assertFalse(jar.hasCookies())
+    }
+
     @Test
     fun `clear removes cookies from memory and storage`() {
         val store = FakeCookieStore()
